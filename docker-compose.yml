@@ -1,0 +1,86 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: chat_development
+      MYSQL_USER: rails
+      MYSQL_PASSWORD: password
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3306:3306"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "rails", "-ppassword"]
+      interval: 10s
+      retries: 5
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.2
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+    ports:
+      - "9200:9200"
+    networks:
+      - app-network
+
+  web:
+    build: .
+    command: ["./wait.sh"]
+    volumes:
+      - .:/app
+    ports:
+      - "3000:3000"
+    depends_on:
+      - db
+      - redis
+      - elasticsearch
+    environment:
+      DATABASE_HOST: db
+      DATABASE_USER: rails
+      DATABASE_PASSWORD: password
+      DATABASE_NAME: chat_development
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      ELASTICSEARCH_HOST: http://elasticsearch:9200
+    networks:
+      - app-network
+
+  sidekiq:
+    build: .
+    command: ["./waitRails.sh"]
+    volumes:
+      - .:/app
+    depends_on:
+      - web
+      - redis
+      - db
+      - elasticsearch
+    environment:
+      DATABASE_HOST: db
+      DATABASE_USER: rails
+      DATABASE_PASSWORD: password
+      DATABASE_NAME: chat_development
+      REDIS_URL: redis://redis:6379/0
+      ELASTICSEARCH_HOST: http://elasticsearch:9200
+    networks:
+      - app-network
+
+volumes:
+  db_data:
+
+networks:
+  app-network:
+    driver: bridge

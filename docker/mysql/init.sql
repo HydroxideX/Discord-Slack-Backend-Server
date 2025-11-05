@@ -1,0 +1,6 @@
+CREATE DATABASE IF NOT EXISTS chat_development;
+CREATE DATABASE IF NOT EXISTS chat_test;
+CREATE USER IF NOT EXISTS 'rails'@'%' IDENTIFIED BY 'password';
+GRANT ALL PRIVILEGES ON chat_development.* TO 'rails'@'%';
+GRANT ALL PRIVILEGES ON chat_test.* TO 'rails'@'%';
+FLUSH PRIVILEGES;
