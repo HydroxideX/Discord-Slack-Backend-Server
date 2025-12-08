@@ -42,7 +42,7 @@ gem "image_processing", "~> 1.2"
 gem 'elasticsearch-model', '~> 8.0'
 gem 'elasticsearch-rails', '~> 8.0'
 
-gem 'sidekiq', '~> 7.0'
+gem 'sidekiq', '~> 8.0'
 gem 'redis', '~> 5.4'
 
 group :development, :test do
